@@ -4,6 +4,13 @@
       <h1>This is the filter page</h1>
       <div>
         <br />
+        <!-- Said here rather than in the warning dialogs, which only need to
+             say what to do next. -->
+        <div>
+          You can select more than one package. Each package you select adds
+          its filters to the ones already loaded; it does not replace them.
+        </div>
+        <br />
         <v-btn @click="selectFilterPackage()" prepend-icon="$fileSearch">
           Select Filter Package
         </v-btn>

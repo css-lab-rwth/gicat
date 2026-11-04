@@ -7,6 +7,8 @@ module.exports = {
   getGraph: getGraph.getGraph,
   saveGraphToFile: saveGraphToFile.saveGraphToFile,
   filterNode: filter.filterNode,
+  attachParents: filter.attachParents,
+  checkCoverage: filter.checkCoverage,
   filterEdge: filter.filterEdge,
   loadNodeFilter: filter.loadNodeFilter,
   loadEdgeFilter: filter.loadEdgeFilter,

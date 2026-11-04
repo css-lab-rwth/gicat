@@ -87,12 +87,26 @@ const createEdges = async function (
 ) {
   const mode = filter.mode === "contains" ? "contains" : "strict";
   const caseInsensitive = filter.caseInsensitive === true;
+  // Both default to off, so a package written before these existed behaves
+  // exactly as it did. "qualified" compares KMeans.fit rather than fit, and
+  // "scope" refuses to link declarations that live in different files.
+  const qualified = filter.qualified === true;
+  const sameFileOnly = filter.scope === "file";
+  // Without this a node whose attribute matches its own draws an edge to
+  // itself. The filter files carry the key; it was never read until now.
+  const allowLoop = filter["allow-loop"] === true;
   for (nodeFrom of eligibleNodesFrom) {
     for (nodeTo of eligibleNodesTo) {
+      if (!allowLoop && nodeFrom.id === nodeTo.id) continue;
+      if (sameFileOnly && nodeFrom.group !== nodeTo.group) continue;
       if (
         matchesAttribute(
-          nodeFrom.meta.matches[filter.from.attribute],
-          nodeTo.meta.matches[filter.to.attribute],
+          qualified
+            ? nodeFrom.meta.qualifiedName
+            : nodeFrom.meta.matches[filter.from.attribute],
+          qualified
+            ? nodeTo.meta.qualifiedName
+            : nodeTo.meta.matches[filter.to.attribute],
           mode,
           caseInsensitive
         )

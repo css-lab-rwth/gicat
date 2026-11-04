@@ -5,14 +5,8 @@ let fs = require("fs");
 let util = require("util");
 let readFile = util.promisify(fs.readFile);
 let matchAll = require("string.prototype.matchall");
+let { scanStructure } = require("./helper/scanStructure");
 
-/**
- * This function extracts the RegEx from the given node filter and selects all file-nodes with a matching file extension as eligible.
- * Then runs the addNodeToGraph function to resolve the Promise and add the data to the file-node.
- * @param {Object} graph The current graph Object.
- * @param {Object} filter The node filter Object.
- * @returns After all eligible file-nodes were processed.
- */
 const NOTEBOOK_EXTENSION = ".ipynb";
 
 /**
@@ -53,8 +47,18 @@ const ipynbToSource = function (raw, expectedExtension) {
     .join("\n");
 };
 
+/**
+ * This function extracts the RegEx from the given node filter and selects all file-nodes with a matching file extension as eligible.
+ * Then runs the addNodeToGraph function to resolve the Promise and add the data to the file-node.
+ * @param {Object} graph The current graph Object.
+ * @param {Object} filter The node filter Object.
+ * @returns After all eligible file-nodes were processed.
+ */
 exports.filterNode = async function (graph, filter) {
-  let filterRegExp = RegExp.fromString(filter.regex);
+  // "regex" may be one pattern or several, so that a filter can cope with a
+  // project where the same declaration is written more than one way.
+  let patterns = Array.isArray(filter.regex) ? filter.regex : [filter.regex];
+  let filterRegExps = patterns.map((pattern) => RegExp.fromString(pattern));
   // Set all file-nodes to be modified by the specific filter (for all eligible
   // files). Notebooks are included too: their code cells are written in the
   // filter's language even though the file extension is .ipynb.
@@ -72,7 +76,25 @@ exports.filterNode = async function (graph, filter) {
         data = ipynbToSource(data, filter.extension);
         if (data === null) return;
       }
-      addNodeToGraph(graph, filterRegExp, filter, e, data);
+      // Scanning is per file, not per filter: the result is kept on the graph
+      // so ten filters do not mean ten passes over the same source. Notebooks
+      // are skipped because their source depends on which filter asked for it.
+      let scan;
+      if (e.meta.extension === NOTEBOOK_EXTENSION) {
+        scan = scanStructure(data, filter.extension);
+      } else {
+        if (!graph.meta.scans) graph.meta.scans = {};
+        scan = graph.meta.scans[e.id];
+        if (!scan) {
+          scan = scanStructure(data, e.meta.extension);
+          graph.meta.scans[e.id] = scan;
+        }
+      }
+      // A declaration matched by more than one pattern collapses to one node,
+      // because the identity does not depend on which pattern found it.
+      for (let filterRegExp of filterRegExps) {
+        addNodeToGraph(graph, filterRegExp, filter, e, scan);
+      }
     })
   );
   return;
@@ -104,33 +126,92 @@ const replaceExcludes = function (excludes, data) {
 };
 
 /**
+ * Finds the last line of the block opening on a given line.
+ * @param {Array<Object>} blocks Blocks from scanStructure().
+ * @param {number} line The line the declaration starts on.
+ * @returns {number} The block's last line, or the same line when it opens none.
+ */
+const blockEnd = function (blocks, line) {
+  let block = blocks.find((b) => b.start === line);
+  return block ? block.end : line;
+};
+
+/**
+ * Finds the block a line sits inside.
+ *
+ * Identity is built from this, not from the containing node, because the node
+ * holding a declaration may not exist yet: filters run one after another and a
+ * method can be found before its class. The block is known straight away.
+ * @param {Array<Object>} blocks Blocks from scanStructure().
+ * @param {number} line The line the declaration starts on.
+ * @returns {number} The enclosing block's first line, or 0 at the top level.
+ */
+const enclosingBlock = function (blocks, line) {
+  let start = 0;
+  for (let block of blocks) {
+    if (block.start < line && line <= block.end && block.start > start) {
+      start = block.start;
+    }
+  }
+  return start;
+};
+
+/**
+ * Finds which line of the file a match begins on.
+ *
+ * The offset used is the first non-space character of the match, not the match
+ * itself. Patterns commonly open with "^\s*", and \s matches a line break, so a
+ * match can start on the blank lines above the declaration it found. Reporting
+ * that offset would send "open in editor" to the wrong line.
+ * @param {string} data Code File.
+ * @param {Object} matchData A single match produced by the filter's RegExp.
+ * @returns {number} The line number, counting from 1.
+ */
+const lineOf = function (data, matchData) {
+  let offset = matchData.index;
+  let text = matchData[0];
+  for (let i = 0; i < text.length && /\s/.test(text[i]); i++) {
+    offset++;
+  }
+  let line = 1;
+  for (let i = 0; i < offset; i++) {
+    if (data.charCodeAt(i) === 10) line++;
+  }
+  return line;
+};
+
+/**
  * Adds nodes to the graph based on the matches of the RegExp in the data of the file-node.
  * @param {Object} graph The current graph object.
  * @param {RegExp} regExp A Regular Expression.
  * @param {Object} filter A valid node filter.
  * @param {Object} fileNode A node of the graph representing a file.
- * @param {string} data Code File.
+ * @param {Object} scan The file's scanStructure() result.
  * @returns After the nodes were added to the graph.
  */
-const addNodeToGraph = function (graph, regExp, filter, fileNode, data) {
-  // The filter files spell this key "exclude"; reading "excludes" meant the
-  // feature never ran.
-  if (filter.exclude) {
+const addNodeToGraph = function (graph, regExp, filter, fileNode, scan) {
+  // Match against the masked source, so a declaration written inside a comment
+  // or a string is not found. For a language the scanner does not know the
+  // source comes back untouched, and the filter's own exclude patterns are the
+  // only defence there is.
+  //
+  // "matchRaw" turns the masking off for a filter that reads string literals on
+  // purpose: an import or include names its module inside quotes, and masking
+  // would blank out the very thing being captured.
+  let data = filter.matchRaw === true ? scan.source : scan.masked;
+  if (!scan.known && filter.exclude) {
     data = replaceExcludes(filter.exclude, data);
   }
-  let lineArr = data.split("\n");
+  // Match against the whole file rather than one line at a time, so that a
+  // declaration whose header wraps onto a second line is still found. The line
+  // number is recovered from where the match starts in the file.
   let matches = [];
-  // for every line, test for regexp
-  lineArr.forEach((line, index) => {
-    let matchArr = [...matchAll(line, regExp)];
-    // for every match (in every line, see above) push match data and line to match array
-    matchArr.forEach((matchData) => {
-      matches.push({
-        matchData,
-        lineIndex: index + 1,
-      });
+  for (let matchData of matchAll(data, regExp)) {
+    matches.push({
+      matchData,
+      lineIndex: lineOf(data, matchData),
     });
-  });
+  }
   // for every match
   for (match of matches) {
     // define every predefined attribute
@@ -151,7 +232,17 @@ const addNodeToGraph = function (graph, regExp, filter, fileNode, data) {
       }, []);
       return arr.toString();
     };
-    let idStringTemp = fileNode.id + "|" + attributesToString(attributes);
+    // The enclosing block is part of the identity. Without it two classes in
+    // one file that both declare fit() produce the same id, and the second is
+    // dropped — so one class ends up looking as though it has no methods.
+    let idStringTemp =
+      fileNode.id +
+      "|" +
+      filter.id +
+      "|" +
+      enclosingBlock(scan.blocks, match.lineIndex) +
+      "|" +
+      attributesToString(attributes);
     // Handles duplicates. Two declarations in one file that carry the same
     // attribute values collapse into a single node, so the count is recorded on
     // the graph — otherwise there is no way to report how many symbols were
@@ -179,6 +270,10 @@ const addNodeToGraph = function (graph, regExp, filter, fileNode, data) {
         filterID: filter.id,
         matches: attributes,
         line: match.lineIndex,
+        // Last line this declaration covers, taken from the block the scanner
+        // found opening on its line. attachParents() uses it to work out which
+        // node holds which.
+        endLine: blockEnd(scan.blocks, match.lineIndex),
       },
     };
     //create edge
@@ -194,4 +289,76 @@ const addNodeToGraph = function (graph, regExp, filter, fileNode, data) {
     graph.edges.push(newEdge);
   }
   return;
+};
+
+/**
+ * Records the dotted path of each node, e.g. "KMeans.fit".
+ *
+ * An edge filter compares attribute values, so a bare method name links every
+ * definition of it to every other. Naming the containers it sits in makes the
+ * name specific enough to compare, which is what "qualified" turns on.
+ * @param {Array<Object>} nodes Every filter node of one file.
+ */
+const addQualifiedNames = function (nodes) {
+  let byId = {};
+  for (let node of nodes) byId[node.id] = node;
+
+  for (let node of nodes) {
+    let parts = [];
+    let current = node;
+    // Stop at a depth no real source reaches, so a cycle cannot hang this.
+    for (let depth = 0; current && depth < 64; depth++) {
+      let own = current.meta.matches[Object.keys(current.meta.matches)[0]];
+      parts.unshift(own);
+      current = byId[current.meta.parent];
+    }
+    node.meta.qualifiedName = parts.join(".");
+  }
+};
+
+/**
+ * Re-points each filter node at the declaration containing it.
+ *
+ * Every filter node is first attached to its file, because when it is created
+ * the node that holds it may not exist yet: the filters run one after another,
+ * and a method can be found before the class around it. Once they have all run
+ * this pass moves each node to the innermost node whose lines enclose it, so a
+ * method hangs off its class rather than off the file.
+ *
+ * Call it after the last node filter and before any edge filter.
+ * @param {Object} graph The current graph object.
+ * @returns {number} How many nodes were moved off their file. The application
+ *   ignores it; the test harness reports it to measure a change to this pass.
+ */
+exports.attachParents = function (graph) {
+  let byFile = {};
+  for (let node of graph.nodes) {
+    if (!node.meta.filterID) continue;
+    (byFile[node.group] = byFile[node.group] || []).push(node);
+  }
+
+  let moved = 0;
+  for (let file of Object.keys(byFile)) {
+    let candidates = byFile[file];
+    for (let node of candidates) {
+      // Innermost wins, so prefer the container starting closest above.
+      let parent = null;
+      for (let other of candidates) {
+        if (other === node) continue;
+        if (other.meta.line >= node.meta.line) continue;
+        if (other.meta.endLine < node.meta.line) continue;
+        if (!parent || other.meta.line > parent.meta.line) parent = other;
+      }
+      if (!parent) continue;
+      let edge = graph.edges.find(
+        (e) => e.from === node.id && e.to === file && e.meta && e.meta.filterID
+      );
+      if (!edge) continue;
+      edge.to = parent.id;
+      node.meta.parent = parent.id;
+      moved++;
+    }
+    addQualifiedNames(candidates);
+  }
+  return moved;
 };

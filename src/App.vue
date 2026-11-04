@@ -92,4 +92,23 @@ h3 {
   text-align: center;
   color: #073b44;
 }
+
+/* Dialogs are rendered outside #app, so they do not inherit its font and fall
+   back to Vuetify's. Give them the same face and the same heading treatment
+   the pages use. */
+.v-overlay-container {
+  font-family: Arial, sans-serif;
+}
+
+.v-overlay-container .v-card-title {
+  letter-spacing: 1.5px;
+  font-weight: lighter;
+  color: #073b44;
+}
+
+/* The global "button { top: 30% }" above shifts every positioned button down.
+   Pages undo it one by one; dialogs need the same. */
+.v-overlay-container .v-btn {
+  top: 0;
+}
 </style>
