@@ -52,9 +52,11 @@ const ipynbToSource = function (raw, expectedExtension) {
  * Then runs the addNodeToGraph function to resolve the Promise and add the data to the file-node.
  * @param {Object} graph The current graph Object.
  * @param {Object} filter The node filter Object.
+ * @param {Object} [declared] Languages the loaded packages described, keyed by
+ *   extension, for file types GICAT does not ship with.
  * @returns After all eligible file-nodes were processed.
  */
-exports.filterNode = async function (graph, filter) {
+exports.filterNode = async function (graph, filter, declared) {
   // "regex" may be one pattern or several, so that a filter can cope with a
   // project where the same declaration is written more than one way.
   let patterns = Array.isArray(filter.regex) ? filter.regex : [filter.regex];
@@ -81,12 +83,12 @@ exports.filterNode = async function (graph, filter) {
       // are skipped because their source depends on which filter asked for it.
       let scan;
       if (e.meta.extension === NOTEBOOK_EXTENSION) {
-        scan = scanStructure(data, filter.extension);
+        scan = scanStructure(data, filter.extension, declared);
       } else {
         if (!graph.meta.scans) graph.meta.scans = {};
         scan = graph.meta.scans[e.id];
         if (!scan) {
-          scan = scanStructure(data, e.meta.extension);
+          scan = scanStructure(data, e.meta.extension, declared);
           graph.meta.scans[e.id] = scan;
         }
       }

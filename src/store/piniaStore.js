@@ -10,10 +10,11 @@ export const useMainStore = defineStore("main", {
       nodeFilterList: [],
       edgeFilterList: [],
     },
+    // Describes a language the scanner does not already know, in the shape
+    // helper/languages.js expects. Left null for a package written for one of
+    // the languages GICAT ships with, which is the usual case.
+    language: null,
     json: null,
-    // true once a filter package has been imported — the package explorer is
-    // only shown for imported packages, not while building one from scratch.
-    imported: false,
     edgeName: "",
     attributes: {},
     loopSelection: "",
@@ -55,8 +56,8 @@ export const useMainStore = defineStore("main", {
     getDate: (state) => state.filterPackage.date,
     getNodeFilterList: (state) => state.filterPackage.nodeFilterList,
     getEdgeFilterList: (state) => state.filterPackage.edgeFilterList,
+    getLanguage: (state) => state.language,
     getJson: (state) => state.json,
-    getImported: (state) => state.imported,
     getEdgeName: (state) => state.edgeName,
     getAttributes: (state) => state.attributes,
     getLoopSelection: (state) => state.loopSelection,
@@ -122,11 +123,11 @@ export const useMainStore = defineStore("main", {
     setNodeEdgeList(payload) {
       this.filterPackage.nodeEdgeList = payload;
     },
+    setLanguage(payload) {
+      this.language = payload;
+    },
     setJson(payload) {
       this.json = payload;
-    },
-    setImported(payload) {
-      this.imported = payload;
     },
     setEdgeName(payload) {
       this.edgeName = payload;

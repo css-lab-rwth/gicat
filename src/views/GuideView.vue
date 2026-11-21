@@ -368,10 +368,11 @@
           <h3>3.3 If it warns you before drawing</h3>
           <p>
             After reading the directory and before drawing anything, GICAT
-            checks two things: how large the graph will be, and whether the
-            loaded filters can tell you anything about these files. If either
-            gives cause for comment it asks before continuing. You can always
-            continue; the directory structure is drawn either way.
+            checks how large the graph will be, and then asks two things of
+            every file type it found: does a loaded filter read it, and is the
+            language it is written in described? If any answer gives cause for
+            comment it asks before continuing. You can always continue; the
+            directory structure is drawn either way.
           </p>
           <table>
             <thead>
@@ -383,34 +384,45 @@
             </thead>
             <tbody>
               <tr>
-                <td>No Filter Loaded</td>
+                <td>No filter is loaded</td>
                 <td>
-                  Nothing is loaded, but packages exist for the file types here
+                  Nothing is loaded, so the folders and files are drawn but
+                  nothing inside them
                 </td>
                 <td>
                   Load one on the Filter page; see
-                  <a @click.prevent="goTo('ready-made')">5.2</a>
+                  <a @click.prevent="goTo('ready-made')">5.2</a>, or build one;
+                  see <a @click.prevent="goTo('when-you-need-one')">Part 6</a>
                 </td>
               </tr>
               <tr>
-                <td>Filter Mismatch</td>
+                <td>Part of this project has no filter</td>
                 <td>
-                  The loaded filters apply to file types this directory does not
-                  contain
+                  Some of the file types here are read, the rest are not
                 </td>
                 <td>
-                  Load a package for what is here. Loading adds rather than
+                  Load a package for the rest. Loading adds rather than
                   replaces, so several languages can be read at once
                 </td>
               </tr>
               <tr>
-                <td>No Package Available</td>
+                <td>The loaded filters do not apply to this project</td>
                 <td>
-                  Nothing in the collection applies to these files
+                  What is loaded targets file types this directory does not
+                  contain
+                </td>
+                <td>Load a package for what is actually here</td>
+              </tr>
+              <tr>
+                <td>A file type here has no description</td>
+                <td>
+                  A filter reads it, so declarations are found, but nothing
+                  describes its comments or its nesting: text in a comment is
+                  read as code and every declaration is left at the top level
                 </td>
                 <td>
-                  Build one on the Generator page; see
-                  <a @click.prevent="goTo('when-you-need-one')">Part 6</a>
+                  Describe it under Advanced Options; see
+                  <a @click.prevent="goTo('declare-language')">6.9</a>
                 </td>
               </tr>
               <tr>
@@ -967,6 +979,116 @@
           </p>
         </section>
 
+        <section
+          id="declare-language"
+          v-show="active === 'declare-language'"
+        >
+          <h3>6.9 Declaring a language GICAT does not know</h3>
+          <p>
+            A filter says what a declaration looks like. It cannot say what a
+            comment looks like, or what encloses what. For the languages GICAT
+            already knows, those two answers are built in and there is nothing
+            to fill in. For anything else they have to come from you, and
+            <b>Advanced Options</b> on the generator page is where they go.
+          </p>
+          <p>
+            You do not have to work out whether yours is one of them. Load your
+            filters on the <b>Extract</b> page: before the graph is drawn it
+            names any file type that no description covers.
+          </p>
+
+          <h4>What it asks</h4>
+          <p>
+            Two things, and neither of them repeats the pattern you already
+            wrote.
+          </p>
+          <p>
+            <b>What to ignore.</b> Every kind of comment the language has, and
+            every kind of quoted text. Comments are declared so that prose is
+            not read as code; text is declared so that a comment marker or a
+            bracket written inside a string is not mistaken for a real one. A
+            marker that only counts as one when it opens the line goes in
+            <b>First character</b> instead, which is for fixed-form Fortran and
+            almost nothing else. A
+            marker left out is read as code, and a declaration written inside a
+            comment is then matched as though it were real.
+          </p>
+          <p>
+            <b>What contains what.</b> How the language marks where a routine
+            ends. This is what lets a declaration be attached to the one that
+            contains it; without it, every declaration is left at the top
+            level. A language can only mark the end in one of four ways:
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>The end is marked by</th>
+                <th>Choose</th>
+                <th>As in</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>A symbol on the line</td>
+                <td><code>brace</code></td>
+                <td>C, Java</td>
+              </tr>
+              <tr>
+                <td>A word on the line</td>
+                <td><code>keyword</code></td>
+                <td>
+                  Fortran, where <code>subroutine</code> is closed by
+                  <code>end</code>
+                </td>
+              </tr>
+              <tr>
+                <td>Indentation</td>
+                <td><code>indent</code></td>
+                <td>Python</td>
+              </tr>
+              <tr>
+                <td>
+                  Nothing at all, each block running until the next one begins
+                </td>
+                <td><code>sequence</code></td>
+                <td>Assembly labels, configuration sections</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h4>Checking what you wrote</h4>
+          <p>
+            <b>Check against your files</b> reads files without changing them
+            and reports what your description did to them: how many lines were
+            taken as comments, how many as quoted text, how many blocks were
+            opened and how many of those closed. Under each line it lists what
+            survived.
+          </p>
+          <p>
+            Read it for two things. If more disappeared from a line than the
+            comment or the string itself, the marker that took it reaches too
+            far. If blocks open but few of them close, the closing rule is
+            wrong, and the declarations inside will be given far more than
+            their own contents.
+          </p>
+
+          <h4>Where it is kept</h4>
+          <p>
+            <b>Add to package</b> attaches the description you have filled in;
+            a line under the button then names the extension it holds. From
+            there it travels inside the package: it is written
+            into the exported <code>.json</code> and applies again whenever
+            that package is loaded, so nothing has to be set up again on
+            another machine. It applies only while that package is loaded.
+          </p>
+          <p class="note">
+            <b>Note:</b> one package describes one file extension. Fixed-form
+            Fortran cannot be recognised from the text at all, because a
+            comment there is any letter in the first column; it is handled by
+            extension instead.
+          </p>
+        </section>
+
         <!-- ===================== 7 ===================== -->
 
         <section id="jupyter" v-show="active === 'jupyter'">
@@ -1119,22 +1241,46 @@
         <!-- ===================== 10 ===================== -->
 
         <section id="nesting" v-show="active === 'nesting'">
-          <h3>10.1 Nesting is not recovered</h3>
+          <h3>10.1 When nesting is not recovered</h3>
           <p>
-            Matching runs a line at a time and nothing tracks indentation or
-            brackets, so GICAT has no idea what contains what. A method inside a
-            class, or a function inside a function, is found correctly but
-            attaches to its <b>file</b> rather than to the thing containing it.
+            For a file type GICAT has a description of, nesting is recovered: a
+            method hangs off its class rather than off the file. Each
+            declaration is given the extent of the block that opens on its
+            line, and once every filter has run, each one is moved to the
+            innermost declaration whose lines enclose it.
+          </p>
+          <p>There are three situations where it still does not happen.</p>
+          <p>
+            <b>The file type has no description.</b> Nothing is known about
+            where blocks begin and end, so every declaration keeps the file as
+            its parent and they hang off it in one flat fan. This is the case
+            the <b>Extract</b> page warns about, and
+            <b>Advanced Options</b> is how you fix it; see
+            <b>6.9</b>.
           </p>
           <p>
-            In a codebase written as classes with methods, almost every
-            declaration is affected: they all hang off the file node in one flat
-            fan.
+            <b>Nothing matched the container.</b> A declaration can only be
+            moved onto another declaration that exists. If you have a filter
+            for methods but none for classes, there is no class node to attach
+            to and the methods stay on the file. Load or write a filter for the
+            container as well.
           </p>
           <p>
-            <b>What to do:</b> read the file node as "things declared in this
-            file", not as a hierarchy. If you need the hierarchy, capture the
-            container in the pattern itself.
+            <b>The block never closes.</b> Where a block is opened in one
+            branch of the C preprocessor and closed in another, the two cannot
+            balance, because nothing here follows the preprocessor. That extent
+            runs to the end of the file and can take later declarations with
+            it. It is rare, a few blocks in tens of thousands of lines, and it
+            shows up in <b>Check against your files</b> as blocks opened but
+            not closed.
+          </p>
+          <p>
+            <b>What to do:</b> where nesting is missing, read the file node as
+            "things declared in this file" rather than as a hierarchy. If you
+            need the hierarchy in an edge filter instead of in the picture,
+            <code>qualified</code> compares the dotted path, so
+            <code>KMeans.fit</code> rather than a bare <code>fit</code> that
+            matches every definition of that name.
           </p>
         </section>
 
@@ -1195,23 +1341,40 @@
         </section>
 
         <section id="code-in-text" v-show="active === 'code-in-text'">
-          <h3>10.5 Code inside text can still match</h3>
+          <h3>10.5 When code inside text can still match</h3>
           <p>
-            A filter may carry <code>exclude</code> patterns that blank out
-            docstrings and comments before matching. Where they are set, an
-            example written inside a docstring will not become a node.
+            For a file type GICAT has a description of, comments and quoted
+            text are blanked out before any filter runs. This is done character
+            by character, following the language's own markers and its escape
+            character, so a declaration written inside a comment, a string or a
+            Python docstring is not found. The lines keep their numbering; only
+            their contents go.
           </p>
           <p>
-            Most of the shipped filters do not set them. Only the Python filters
-            in the collection strip comments and docstrings; for other languages
-            a declaration written inside a comment or a string can still be
-            found. Even where they are set, a declaration written inside an
-            ordinary string may slip through, because the exclusions are
-            themselves patterns rather than a reading of the syntax.
+            <b>Where it still happens.</b> A file type with no description has
+            nothing blanked out, so an example written in a comment is matched
+            as though it were code. That is the degraded result the
+            <b>Extract</b> page warns about; see <b>6.9</b>.
           </p>
           <p>
-            <b>What to do:</b> add <code>exclude</code> patterns for your
-            language's comment and string syntax when writing a filter by hand.
+            A filter may also carry <code>exclude</code> patterns, which blank
+            out whatever they match before the filter runs. These were the only
+            mechanism before descriptions existed, and a few shipped filters
+            still set them. They are patterns rather than a reading of the
+            syntax, so they are the weaker tool of the two; there is no harm in
+            leaving them in place.
+          </p>
+          <p>
+            One filter deliberately opts out. A filter with
+            <code>matchRaw</code> set reads the original text rather than the
+            blanked copy, because what it looks for lives on lines that a
+            comment marker would otherwise hide. The C include filter uses it.
+          </p>
+          <p>
+            <b>What to do:</b> for a language GICAT knows, nothing. For one it
+            does not, describe its comment and string markers under
+            <b>Advanced Options</b> rather than writing
+            <code>exclude</code> patterns by hand.
           </p>
         </section>
 
@@ -1630,6 +1793,11 @@ const PARTS = [
       { n: "6.6", id: "add-edge-filter", title: "Add an edge filter" },
       { n: "6.7", id: "edit-clear-export", title: "Edit, clear and export" },
       { n: "6.8", id: "by-hand", title: "Writing or fixing one by hand" },
+      {
+        n: "6.9",
+        id: "declare-language",
+        title: "Declaring a language GICAT does not know",
+      },
     ],
   },
   {
@@ -1653,7 +1821,7 @@ const PARTS = [
   {
     title: "10 \u00b7 Where it is wrong",
     sections: [
-      { n: "10.1", id: "nesting", title: "Nesting is not recovered" },
+      { n: "10.1", id: "nesting", title: "When nesting is not recovered" },
       {
         n: "10.2",
         id: "split-lines",
@@ -1668,7 +1836,7 @@ const PARTS = [
       {
         n: "10.5",
         id: "code-in-text",
-        title: "Code inside text can still match",
+        title: "When code inside text can still match",
       },
       {
         n: "10.6",
@@ -1792,7 +1960,16 @@ export default {
       );
       if (holder && holder.id !== this.activeTrack) this.activeTrack = holder.id;
       this.active = id;
-      window.scrollTo(0, 0);
+      this.revealSection();
+    },
+
+    /** Scrolls the chosen section, not the page header, to the top. */
+    revealSection() {
+      this.$nextTick(() => {
+        const article = this.$el.querySelector(".content");
+        if (article) article.scrollIntoView({ block: "start" });
+        else window.scrollTo(0, 0);
+      });
     },
 
     /**
@@ -1808,7 +1985,7 @@ export default {
       const track = this.tracks.find((t) => t.id === id);
       const first = track.sections || track.parts[0].sections;
       this.active = first[0].id;
-      window.scrollTo(0, 0);
+      this.revealSection();
     },
 
 
@@ -1968,6 +2145,8 @@ export default {
   min-width: 0;
   flex: 1;
   padding-top: 24px;
+  /* Clear the fixed app bar when scrolled into view. */
+  scroll-margin-top: 80px;
 }
 
 /* Breadcrumb: which part this section belongs to, then the section. */

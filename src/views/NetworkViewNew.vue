@@ -316,7 +316,6 @@ export default {
           if (evt && evt.altKey) this.layout.toggleFixed(id);
         },
         onNodeDblClick: (id) => this.doubleClick(id),
-        onNodeContextMenu: () => this.rightClick(),
         onEdgeClick: (index) => this.edgeClick(index),
         onBackgroundClick: () => this.clearGraphSelection(),
         onNodeDragStart: (id) => this.layout.dragStart(id),
@@ -698,12 +697,6 @@ export default {
         this.openFile(hitNodeIndex);
       }
     },
-    rightClick() {
-      console.log("collapse children of node: ");
-      this.getNodes.forEach((node) => {
-        console.log(node.label);
-      });
-    },
     leftClick(nodeId) {
       let selectedNode = this.nodes[nodeId];
       selectedNode.meta.active = !selectedNode.meta.active;
@@ -1015,9 +1008,13 @@ export default {
   width: 100%;
 }
 
+/* Wrap the controls on narrow windows (e.g. side by side with an editor). */
 .network-nav {
-  /* height: 50px; */
   margin-top: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
 .filter-selector {
@@ -1050,7 +1047,7 @@ export default {
 }
 
 .slider {
-  margin-left: 100px;
+  min-width: 180px;
 }
 
 .highlighted-entry {

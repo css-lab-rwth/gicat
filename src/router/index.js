@@ -2,7 +2,6 @@ import { createRouter, createWebHashHistory } from "vue-router";
 import HomeView from "../views/HomeView.vue";
 import ExtractorView from "../views/ExtractorView.vue";
 import FilterView from "../views/FilterView.vue";
-import NetworkView from "../views/NetworkView.vue";
 import GuideView from "../views/GuideView.vue";
 import LicenseView from "../views/LicenseView.vue";
 import Generator from "../views/GeneratorView.vue";
@@ -27,19 +26,6 @@ const routes = [
     path: "/extractor",
     name: "extractor",
     component: ExtractorView,
-    // TODO add network and extractor as subroutes
-    // children: [
-    //   {
-    //     path: "network",
-    //     name: "network",
-    //     component: NetworkView,
-    //   },
-    // ],
-  },
-  {
-    path: "/extractor/network",
-    name: "network",
-    component: NetworkView,
   },
   {
     path: "/extractor/networkNew",

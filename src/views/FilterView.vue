@@ -7,8 +7,8 @@
         <!-- Said here rather than in the warning dialogs, which only need to
              say what to do next. -->
         <div>
-          You can select more than one package. Each package you select adds
-          its filters to the ones already loaded; it does not replace them.
+          You can select more than one package. Each package you select adds its
+          filters to the ones already loaded; it does not replace them.
         </div>
         <br />
         <v-btn @click="selectFilterPackage()" prepend-icon="$fileSearch">
@@ -65,6 +65,7 @@ export default {
       "addNodeFilter",
       "addEdgeFilter",
       "addFilter",
+      "addDeclaredLanguage",
       "resetFilters",
     ]),
 
@@ -101,6 +102,10 @@ export default {
         return;
       }
       const filterPackage = await ce.loadJSON(filterPackagePath);
+      // Keep the package's language description for file types GICAT lacks.
+      if (filterPackage.language) {
+        await this.addDeclaredLanguage(filterPackage.language);
+      }
       for (const nodeFilter of filterPackage.nodeFilterList) {
         await this.addNodeFilter(nodeFilter);
       }
@@ -111,3 +116,12 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+/* Keep lines readable on wide windows. */
+.filters {
+  max-width: 70ch;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+</style>

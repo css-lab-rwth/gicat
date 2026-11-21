@@ -84,6 +84,13 @@ button {
   top: 30%;
 }
 
+/* Scroll the nav on narrow windows so no page is cut off. */
+.v-toolbar-items {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+}
+
 h1,
 h2,
 h3 {

@@ -24,59 +24,42 @@
     <!-- One dialog for everything worth saying before the graph is drawn -->
     <v-dialog v-model="showWarningDialog" max-width="560px" persistent>
       <v-card rounded="lg">
-        <v-card-title class="text-h5 pt-4 pb-2">{{ warningTitle }}</v-card-title>
+        <v-card-title class="text-h5 pt-4 pb-2">{{
+          warningTitle
+        }}</v-card-title>
 
         <v-card-text>
-          <!-- Nothing in the collection applies to this project -->
-          <div v-if="coverage.level === 'notCovered'">
-            <template v-if="coverage.other.length">
-              This project contains
-              <strong>{{ otherExtensions }}</strong
-              >.
-            </template>
-            No filter package covers these file types, so you will get the
-            folder and file structure but not what is inside the files.
-            <br /><br />
-            You can build a filter for them on the
-            <strong>Generator</strong> page, starting from a line of your own
-            code. See section <strong>6</strong> in the
-            <strong>Guide</strong>.
-          </div>
-
-          <!-- Nothing loaded, but packages exist for what is here -->
-          <div v-else-if="coverage.level === 'noneLoaded'">
+          <!-- Nothing loaded at all -->
+          <div v-if="coverage.level === 'noneLoaded'">
             GICAT will draw the folders and files, but nothing inside them.
             <br /><br />
-            This project contains <strong>{{ presentExtensions }}</strong
-            >, and filter packages are available for these file types. Load the
-            ones you want on the <strong>Filter</strong> page. You can find
-            them in the
+            This project contains <strong>{{ otherExtensions }}</strong
+            >. Load the filters you want on the <strong>Filter</strong> page.
+            You can look for them in the
             <a
               href="https://github.com/css-lab-rwth/gicat-filter-collection"
               target="_blank"
               style="color: #00549f"
               >GICAT filter collection</a
-            >
-            or refer to section <strong>5.2</strong> in the
-            <strong>Guide</strong>.
+            >, or build your own on the <strong>Generator</strong> page starting
+            from a line of your own code. See section <strong>5.2</strong> in
+            the <strong>Guide</strong>.
           </div>
 
           <!-- Something is loaded, but it applies to nothing here -->
           <div v-else-if="coverage.level === 'noneApply'">
             The filters you have loaded apply to
             <strong>{{ loadedExtensions }}</strong
-            >, which this project does not contain.
-            <br /><br />
-            It contains <strong>{{ presentExtensions }}</strong
-            >. You can find a filter for them in the
+            >, which this project does not contain. <br /><br />
+            It contains <strong>{{ otherExtensions }}</strong
+            >. You can look for a filter for them in the
             <a
               href="https://github.com/css-lab-rwth/gicat-filter-collection"
               target="_blank"
               style="color: #00549f"
               >GICAT filter collection</a
-            >
-            or refer to section <strong>5.2</strong> in the
-            <strong>Guide</strong>.
+            >, or build one on the <strong>Generator</strong> page. See section
+            <strong>5.2</strong> in the <strong>Guide</strong>.
           </div>
 
           <!-- Part of the project is covered, the rest is not -->
@@ -84,8 +67,7 @@
             You have loaded filters for <strong>{{ loadedExtensions }}</strong
             >. This project also contains
             <strong>{{ unloadedExtensions }}</strong
-            >, and nothing is loaded for those.
-            <br /><br />
+            >, and nothing is loaded for those. <br /><br />
             They will appear as files with nothing inside. You can find filters
             for them in the
             <a
@@ -100,14 +82,38 @@
             >, continue.
           </div>
 
+          <!-- A filter reads a file type with no language description. -->
+          <div
+            :class="{ 'mt-4': coverage.level !== 'ok' }"
+            v-if="coverage.undescribed && coverage.undescribed.length"
+          >
+            <strong v-if="coverage.level !== 'ok'">Also:</strong>
+            Your filters read <strong>{{ undescribedExtensions }}</strong
+            >, which GICAT has no description of. They will still match, but
+            comments are read as code and nothing is nested: a declaration
+            written inside a comment is reported as real, and every declaration
+            is left at the top level. <br /><br />
+            You can describe the file type under
+            <strong>Advanced Options</strong> on the
+            <strong>Generator</strong> page, and it will be saved into your
+            filter package.
+          </div>
+
           <!-- Size, shown on its own or alongside one of the above -->
-          <div :class="{ 'mt-4': coverage.level !== 'ok' }" v-if="oversized">
+          <div
+            :class="{
+              'mt-4':
+                coverage.level !== 'ok' ||
+                (coverage.undescribed && coverage.undescribed.length),
+            }"
+            v-if="oversized"
+          >
             <strong v-if="coverage.level !== 'ok'">Also:</strong>
             This directory generated
             <strong>{{ warningNodeCount.toLocaleString() }}</strong>
-            nodes, counting every folder and every file inside it. That is
-            above the 2,000 nodes we recommend for smooth performance, so
-            drawing this graph may make the application slower.
+            nodes, counting every folder and every file inside it. That is above
+            the 2,000 nodes we recommend for smooth performance, so drawing this
+            graph may make the application slower.
           </div>
 
           <!-- Only the size warning has anything worth hiding behind a link.
@@ -146,9 +152,9 @@
           <v-btn color="grey-darken-1" @click="cancelVisualization"
             >Cancel</v-btn
           >
-          <!-- The page that can fix what was reported, when there is one. -->
+          <!-- Undescribed types are fixed on the Generator; the rest on Filter. -->
           <v-btn
-            v-if="coverage.level === 'notCovered'"
+            v-if="coverage.undescribed && coverage.undescribed.length"
             color="#00549f"
             @click="goTo('generator')"
             >Open Generator</v-btn
@@ -192,7 +198,12 @@ export default {
   },
 
   computed: {
-    ...mapGetters(["getRepoPath", "getNodeFilters", "getEdgeFilters"]),
+    ...mapGetters([
+      "getRepoPath",
+      "getNodeFilters",
+      "getEdgeFilters",
+      "getDeclaredLanguages",
+    ]),
 
     isRepoPathEmpty() {
       return this.getRepoPath != "";
@@ -205,15 +216,15 @@ export default {
 
     /** Heading for whichever condition sent the dialog up. */
     warningTitle() {
-      if (this.coverage.level === "notCovered") {
-        return "No filter package covers this project";
-      }
       if (this.coverage.level === "noneLoaded") return "No filter is loaded";
       if (this.coverage.level === "partial") {
         return "Part of this project has no filter";
       }
       if (this.coverage.level === "noneApply") {
         return "The loaded filters do not apply to this project";
+      }
+      if (this.coverage.undescribed && this.coverage.undescribed.length) {
+        return "A file type here has no description";
       }
       return "Large Directory Warning";
     },
@@ -236,6 +247,21 @@ export default {
     /** The project's file types that no loaded filter reads. */
     unloadedExtensions() {
       return this.fileCounts(this.coverage.unloaded || []);
+    },
+
+    /** Undescribed file types read by a filter, with their file counts. */
+    undescribedExtensions() {
+      let names = this.coverage.undescribed || [];
+      let present = this.coverage.present || [];
+      return this.fileCounts(
+        names.map(
+          (extension) =>
+            present.find((e) => e.extension === extension) || {
+              extension,
+              count: 0,
+            }
+        )
+      );
     },
   },
   methods: {
@@ -300,9 +326,18 @@ export default {
           // filter has run yet, so the warning can say what is in the project
           // while there is still something the user can do about it.
           this.oversized = graph.nodes.length > 2000;
-          this.coverage = ce.checkCoverage(graph, this.getNodeFilters);
+          this.coverage = ce.checkCoverage(
+            graph,
+            this.getNodeFilters,
+            this.getDeclaredLanguages
+          );
 
-          if (this.oversized || this.coverage.level !== "ok") {
+          // Undescribed types warrant the dialog even when fully covered.
+          if (
+            this.oversized ||
+            this.coverage.level !== "ok" ||
+            (this.coverage.undescribed && this.coverage.undescribed.length)
+          ) {
             // One dialog carries both points rather than two in a row.
             this.tempGraph = graph;
             this.showMoreInfo = false; // Reset dropdown state
@@ -342,7 +377,7 @@ export default {
       let edgeFilters = this.getEdgeFilters;
 
       for (const filter of nodeFilters) {
-        await ce.filterNode(graph, filter);
+        await ce.filterNode(graph, filter, this.getDeclaredLanguages);
       }
       // Every node filter has run, so the declarations that hold other
       // declarations now exist and each node can be moved onto its own.
@@ -355,6 +390,5 @@ export default {
       this.$router.push({ path: "extractor/networkNew/" });
     },
   },
-
 };
 </script>

@@ -113,3 +113,12 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+/* Keep lines readable on wide windows. */
+.options {
+  max-width: 70ch;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+</style>

@@ -12,6 +12,8 @@ export default createStore({
     // filters
     nodeFilters: [],
     edgeFilters: [],
+    // Languages declared by loaded packages, keyed by extension.
+    declaredLanguages: {},
   },
   getters: {
     getDrawer: (state) => {
@@ -50,6 +52,9 @@ export default createStore({
     getFilters: (state) => {
       return [].concat(state.nodeFilters).concat(state.edgeFilters);
     },
+    getDeclaredLanguages: (state) => {
+      return state.declaredLanguages || {};
+    },
   },
   mutations: {
     // general program
@@ -76,9 +81,15 @@ export default createStore({
     mutateAddEdgeFilter(state, payload) {
       state.edgeFilters.push(payload);
     },
+    mutateAddDeclaredLanguage(state, payload) {
+      if (!payload || !payload.extension) return;
+      state.declaredLanguages[payload.extension] = payload;
+    },
     mutateResetFilters(state) {
       state.nodeFilters = [];
       state.edgeFilters = [];
+      // A declared language only applies while its package is loaded.
+      state.declaredLanguages = {};
     },
   },
   actions: {
@@ -109,6 +120,9 @@ export default createStore({
     },
     addEdgeFilter({ commit }, payload) {
       commit("mutateAddEdgeFilter", payload);
+    },
+    addDeclaredLanguage({ commit }, payload) {
+      commit("mutateAddDeclaredLanguage", payload);
     },
     addFilter({ commit }, payload) {
       console.log(commit);

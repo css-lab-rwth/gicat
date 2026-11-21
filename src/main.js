@@ -31,6 +31,7 @@ import {
   mdiFormatHorizontalAlignRight,
   mdiChevronDown,
   mdiArrowULeftTop,
+  mdiMinus,
 } from "@mdi/js";
 
 // Swallow the benign "ResizeObserver loop" warning so the dev overlay doesn't
@@ -83,6 +84,7 @@ const vuetify = createVuetify({
       packagePlus: mdiPackageVariantClosedPlus,
       fileExport: mdiFileExportOutline,
       plus: mdiPlus,
+      minus: mdiMinus,
       playpause: mdiPlayPause,
       edit: mdiTagEditOutline,
       outLeft: mdiFormatHorizontalAlignLeft,
