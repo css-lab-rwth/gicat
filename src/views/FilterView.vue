@@ -123,4 +123,10 @@ export default {
   margin: 0 auto;
   padding: 0 16px;
 }
+
+/* The list is centred, so bullets would sit far from their names. */
+.filters ul {
+  list-style: none;
+  padding: 0;
+}
 </style>
