@@ -19,13 +19,11 @@ function registerLocalVideoProtocol() {
     // Decode URL to prevent errors when loading filenames with UTF-8 chars or chars like "#"
     const decodedUrl = decodeURI(url); // Needed in case URL contains spaces
     try {
-      // eslint-disable-next-line no-undef
-      console.log("Loading local video from:", path.join(__static, decodedUrl));
       return callback(path.join(__static, decodedUrl));
     } catch (error) {
       console.error(
         "ERROR: registerLocalVideoProtocol: Could not get file path:",
-        error,
+        error
       );
     }
   });

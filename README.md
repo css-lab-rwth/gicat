@@ -31,6 +31,12 @@ To support a language that is not covered yet, write a single JSON file. The
 Generator builds one for you from a pasted code snippet, so no familiarity with
 the file format is required.
 
+If the language is not covered yet, also describe its comments,
+strings and nesting under **Advanced Options** on the Generator page; the
+description is saved into the package as a `language` block. Section 6.9 of the
+in-app Guide and the [filter collection README](https://github.com/css-lab-rwth/gicat-filter-collection#packages-for-a-language-that-is-not-covered-yet)
+show the format, with C and Python as worked examples.
+
 ## Project setup
 
 Install yarn through npm:

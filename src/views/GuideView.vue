@@ -414,11 +414,11 @@
                 <td>Load a package for what is actually here</td>
               </tr>
               <tr>
-                <td>A file type here has no description</td>
+                <td>A file type here is not covered yet</td>
                 <td>
-                  A filter reads it, so declarations are found, but nothing
-                  describes its comments or its nesting: text in a comment is
-                  read as code and every declaration is left at the top level
+                  A filter reads it, so declarations are found, but GICAT does
+                  not yet know its comments or its nesting: text in a comment
+                  is read as code and every declaration is left at the top level
                 </td>
                 <td>
                   Describe it under Advanced Options; see
@@ -585,18 +585,19 @@
             </thead>
             <tbody>
               <tr>
-                <td><b>Edge distance</b></td>
-                <td>How far apart connected nodes sit</td>
+                <td><b>Node distance</b></td>
+                <td>
+                  How strongly all nodes push each other apart, from 1 to 20.
+                  Higher values spread the graph out; lower values pack it
+                  tighter
+                </td>
               </tr>
               <tr>
                 <td><b>Edge strength</b></td>
-                <td>How firmly connections pull nodes together</td>
-              </tr>
-              <tr>
-                <td><b>Graph strength</b></td>
                 <td>
-                  How strongly all nodes push each other apart; lower values give
-                  a tighter graph
+                  How firmly each connection pulls its two nodes together.
+                  Higher values keep connected nodes close, so related nodes
+                  form tighter groups
                 </td>
               </tr>
             </tbody>
@@ -983,11 +984,11 @@
           id="declare-language"
           v-show="active === 'declare-language'"
         >
-          <h3>6.9 Declaring a language GICAT does not know</h3>
+          <h3>6.9 Adding a language that is not covered yet</h3>
           <p>
             A filter says what a declaration looks like. It cannot say what a
             comment looks like, or what encloses what. For the languages GICAT
-            already knows, those two answers are built in and there is nothing
+            already covers, those two answers are built in and there is nothing
             to fill in. For anything else they have to come from you, and
             <b>Advanced Options</b> on the generator page is where they go.
           </p>
@@ -1075,7 +1076,8 @@
           <h4>Where it is kept</h4>
           <p>
             <b>Add to package</b> attaches the description you have filled in;
-            a line under the button then names the extension it holds. From
+            a line under the button then names the extension it holds, and
+            <b>Remove from package</b> takes it out again. From
             there it travels inside the package: it is written
             into the exported <code>.json</code> and applies again whenever
             that package is loaded, so nothing has to be set up again on
@@ -1087,6 +1089,80 @@
             comment there is any letter in the first column; it is handled by
             extension instead.
           </p>
+
+          <h4>What it looks like in the file</h4>
+          <p>
+            The description is saved as a <code>language</code> block beside
+            the filters:
+          </p>
+          <pre><code>{{ languagePackageSkeleton }}</code></pre>
+          <p>
+            Below are GICAT's own descriptions of C and Python, shown as
+            examples. GICAT already knows both, so you never need to write
+            these; copy the shape for a language that is not covered yet. A
+            <code>language</code> block for an extension GICAT already
+            describes is ignored.
+          </p>
+          <p><b>C</b>: blocks bounded by braces, two comment styles.</p>
+          <pre><code>{{ languageExampleC }}</code></pre>
+          <p><b>Python</b>: blocks bounded by indentation, docstrings.</p>
+          <pre><code>{{ languageExamplePython }}</code></pre>
+          <table>
+            <thead>
+              <tr>
+                <th>Key</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>extension</code></td>
+                <td>The file type described, e.g. <code>.vd</code>. Must match the filters' extension exactly, including case</td>
+              </tr>
+              <tr>
+                <td><code>nesting</code></td>
+                <td>
+                  <code>brace</code>, <code>keyword</code>, <code>indent</code>
+                  or <code>sequence</code>; see the table above
+                </td>
+              </tr>
+              <tr>
+                <td><code>line</code></td>
+                <td>Markers that comment out the rest of the line</td>
+              </tr>
+              <tr>
+                <td><code>block</code></td>
+                <td>Comment pairs that can span lines, as <code>open</code> and <code>close</code></td>
+              </tr>
+              <tr>
+                <td><code>firstColumn</code></td>
+                <td>Markers that count only as a line's first character; almost always left out</td>
+              </tr>
+              <tr>
+                <td><code>strings</code></td>
+                <td>
+                  One entry per kind of quote: <code>open</code>,
+                  <code>close</code>, <code>escape</code> (one character, or
+                  empty) and <code>multiline</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>blockOpen</code> / <code>blockClose</code></td>
+                <td>For <code>brace</code>: the symbols that open and close a block</td>
+              </tr>
+              <tr>
+                <td><code>closer</code>, <code>keywords</code>, <code>except</code></td>
+                <td>
+                  For <code>keyword</code>: the word that ends a block, the
+                  words that open one, and words that cancel an opener
+                </td>
+              </tr>
+              <tr>
+                <td><code>headStart</code> / <code>headEnd</code></td>
+                <td>For <code>sequence</code>: how the line that begins a block starts and ends</td>
+              </tr>
+            </tbody>
+          </table>
         </section>
 
         <!-- ===================== 7 ===================== -->
@@ -1108,7 +1184,7 @@
           </p>
           <p>
             Colab notebooks are <code>.ipynb</code> files and work the same way. R
-            Markdown and Quarto are not supported; they are read as plain
+            Markdown and Quarto are not covered yet; they are read as plain
             text, prose included.
           </p>
         </section>
@@ -1251,7 +1327,7 @@
           </p>
           <p>There are three situations where it still does not happen.</p>
           <p>
-            <b>The file type has no description.</b> Nothing is known about
+            <b>The file type is not covered yet.</b> Nothing is known about
             where blocks begin and end, so every declaration keeps the file as
             its parent and they hang off it in one flat fan. This is the case
             the <b>Extract</b> page warns about, and
@@ -1796,7 +1872,7 @@ const PARTS = [
       {
         n: "6.9",
         id: "declare-language",
-        title: "Declaring a language GICAT does not know",
+        title: "Adding a language that is not covered yet",
       },
     ],
   },
@@ -1819,7 +1895,7 @@ const PARTS = [
     ],
   },
   {
-    title: "10 \u00b7 Where it is wrong",
+    title: "10 \u00b7 Known limits, and what to do",
     sections: [
       { n: "10.1", id: "nesting", title: "When nesting is not recovered" },
       {
@@ -1884,6 +1960,41 @@ const NODE_FILTER_EXAMPLE = [
   "}",
 ].join("\n");
 
+// GICAT's own built-in C and Python descriptions, as reference examples for
+// the "language" block. Kept in sync with helper/languages.js by hand.
+const C_LANGUAGE = {
+  extension: ".c",
+  nesting: "brace",
+  blockOpen: "{",
+  blockClose: "}",
+  line: ["//"],
+  block: [{ open: "/*", close: "*/" }],
+  strings: [
+    { open: '"', close: '"', escape: "\\", multiline: false },
+    { open: "'", close: "'", escape: "\\", multiline: false },
+  ],
+};
+const PYTHON_LANGUAGE = {
+  extension: ".py",
+  nesting: "indent",
+  line: ["#"],
+  block: [],
+  strings: [
+    { open: '"""', close: '"""', escape: "\\", multiline: true },
+    { open: "'''", close: "'''", escape: "\\", multiline: true },
+    { open: '"', close: '"', escape: "\\", multiline: false },
+    { open: "'", close: "'", escape: "\\", multiline: false },
+  ],
+};
+const LANGUAGE_PACKAGE_SKELETON = [
+  "{",
+  '  "packageName": "My Language Package",',
+  '  "language": { ... },',
+  '  "nodeFilterList": [ ... ],',
+  '  "edgeFilterList": [ ... ]',
+  "}",
+].join("\n");
+
 export default {
   name: "GuideView",
   components: {},
@@ -1904,6 +2015,9 @@ export default {
       navHidden: false,
       version: pack.version,
       nodeFilterExample: NODE_FILTER_EXAMPLE,
+      languagePackageSkeleton: LANGUAGE_PACKAGE_SKELETON,
+      languageExampleC: JSON.stringify(C_LANGUAGE, null, 2),
+      languageExamplePython: JSON.stringify(PYTHON_LANGUAGE, null, 2),
     };
   },
   computed: {
@@ -1991,7 +2105,7 @@ export default {
 
     openNewWindow() {
       window.open(
-        "https://www.css-lab.rwth-aachen.de/tools/overview",
+        "https://www.css-lab.rwth-aachen.de/tools/gicat/guide",
         "_blank",
         "noopener, noreferrer"
       );

@@ -192,23 +192,25 @@ const lineOf = function (data, matchData) {
  * @returns After the nodes were added to the graph.
  */
 const addNodeToGraph = function (graph, regExp, filter, fileNode, scan) {
-  // Match against the masked source, so a declaration written inside a comment
-  // or a string is not found. For a language the scanner does not know the
-  // source comes back untouched, and the filter's own exclude patterns are the
-  // only defence there is.
-  //
-  // "matchRaw" turns the masking off for a filter that reads string literals on
-  // purpose: an import or include names its module inside quotes, and masking
-  // would blank out the very thing being captured.
+  // Match on the masked text, so nothing inside a comment or string is found.
+  // A language not covered yet comes back unmasked, and its exclude patterns
+  // are the only filter. matchRaw skips masking for a regex that must see
+  // string contents, e.g. (\S+) on a quoted #include name.
   let data = filter.matchRaw === true ? scan.source : scan.masked;
   if (!scan.known && filter.exclude) {
     data = replaceExcludes(filter.exclude, data);
   }
-  // Match against the whole file rather than one line at a time, so that a
-  // declaration whose header wraps onto a second line is still found. The line
-  // number is recovered from where the match starts in the file.
+  // Matched across the whole file, so a header wrapped onto two lines is found.
+  // Captured values come from the source at the same offsets, because masking
+  // blanks strings inside a label; excludes delete text, so only when the
+  // lengths still match.
+  let fromSource = data.length === scan.source.length;
+  let withIndices = new RegExp(
+    regExp.source,
+    regExp.flags.replace("d", "") + "d"
+  );
   let matches = [];
-  for (let matchData of matchAll(data, regExp)) {
+  for (let matchData of matchAll(data, withIndices)) {
     matches.push({
       matchData,
       lineIndex: lineOf(data, matchData),
@@ -222,7 +224,10 @@ const addNodeToGraph = function (graph, regExp, filter, fileNode, scan) {
       // by trying to match the index to the attribute
       for (index of filter.attributes[a]) {
         if (match.matchData[index]) {
-          attributes[a] = match.matchData[index];
+          let at = fromSource && match.matchData.indices[index];
+          attributes[a] = at
+            ? scan.source.slice(at[0], at[1])
+            : match.matchData[index];
           break;
         }
       }

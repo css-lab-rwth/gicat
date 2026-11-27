@@ -10,6 +10,79 @@ const { LANGUAGES } = require("./languages");
 
 const NOTEBOOK_EXTENSION = ".ipynb";
 
+// Data, docs, config and build output: no filter reads these, so they are not
+// a coverage gap. Anything not listed is assumed to be source and reported.
+// shortcut: a fixed list; an unlisted data format shows as uncovered until added here.
+const NOT_SOURCE = [
+  ".txt",
+  ".md",
+  ".rst",
+  ".log",
+  ".csv",
+  ".tsv",
+  ".json",
+  ".xml",
+  ".yml",
+  ".yaml",
+  ".toml",
+  ".ini",
+  ".cfg",
+  ".conf",
+  ".lock",
+  ".gitignore",
+  ".gitattributes",
+  ".gitmodules",
+  ".dat",
+  ".pkl",
+  ".pickle",
+  ".npy",
+  ".npz",
+  ".h5",
+  ".hdf5",
+  ".nc",
+  ".fit",
+  ".fits",
+  ".mat",
+  ".parquet",
+  ".db",
+  ".sqlite",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".svg",
+  ".ico",
+  ".bmp",
+  ".tif",
+  ".tiff",
+  ".pdf",
+  ".doc",
+  ".docx",
+  ".xls",
+  ".xlsx",
+  ".ppt",
+  ".pptx",
+  ".zip",
+  ".gz",
+  ".tar",
+  ".tgz",
+  ".bz2",
+  ".xz",
+  ".7z",
+  ".o",
+  ".obj",
+  ".a",
+  ".so",
+  ".dll",
+  ".dylib",
+  ".exe",
+  ".class",
+  ".jar",
+  ".pyc",
+  ".pyo",
+  ".whl",
+];
+
 /**
  * Counts the files of each extension in a graph.
  * @param {Object} graph The current graph object.
@@ -56,9 +129,8 @@ const checkCoverage = function (graph, nodeFilters, declared) {
     loaded.indexOf(extension) >= 0 ||
     (extension === NOTEBOOK_EXTENSION && loaded.length > 0);
 
-  // Only source types count as uncovered; .txt, .pkl etc. never get a filter.
   let analysable = (extension) =>
-    !!LANGUAGES[extension] || described.indexOf(extension) >= 0;
+    NOT_SOURCE.indexOf(extension.toLowerCase()) < 0;
 
   let present = [];
   let other = [];
@@ -82,7 +154,10 @@ const checkCoverage = function (graph, nodeFilters, declared) {
     );
 
   let level;
-  if (!loaded.length) {
+  if (!present.length && !other.length) {
+    // No source files at all, so nothing to warn about.
+    level = "ok";
+  } else if (!loaded.length) {
     level = "noneLoaded";
   } else if (!present.length) {
     level = "noneApply";

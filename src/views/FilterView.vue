@@ -64,7 +64,6 @@ export default {
       "setGraph",
       "addNodeFilter",
       "addEdgeFilter",
-      "addFilter",
       "addDeclaredLanguage",
       "resetFilters",
     ]),

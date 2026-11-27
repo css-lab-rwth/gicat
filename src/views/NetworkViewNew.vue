@@ -29,33 +29,34 @@
           item-title="name"
           v-model="this.filtersSelected"
         ></v-select>
-        <v-slider
-          v-model="dist"
-          :step="50"
-          :min="-1000"
-          :max="2000"
-          class="slider"
-          label="Edge distance:"
-          rounded="0"
-        ></v-slider>
-        <v-slider
-          v-model="strength"
-          :step="0.05"
-          :min="0"
-          :max="2"
-          class="slider"
-          label="Edge strength:"
-          rounded="0"
-        ></v-slider>
-        <v-slider
-          v-model="charge"
-          :step="500"
-          :min="-20000"
-          :max="0"
-          class="slider"
-          label="Graph strength:"
-          rounded="0"
-        ></v-slider>
+        <div class="slider">
+          <v-slider
+            v-model="spacing"
+            :step="1"
+            :min="1"
+            :max="20"
+            label="Node distance:"
+            thumb-label
+            rounded="0"
+          ></v-slider>
+          <v-tooltip activator="parent" location="bottom" max-width="260">
+            Higher spreads the nodes further apart.
+          </v-tooltip>
+        </div>
+        <div class="slider">
+          <v-slider
+            v-model="strength"
+            :step="0.05"
+            :min="0"
+            :max="2"
+            label="Edge strength:"
+            thumb-label
+            rounded="0"
+          ></v-slider>
+          <v-tooltip activator="parent" location="bottom" max-width="260">
+            Higher pulls connected nodes closer together.
+          </v-tooltip>
+        </div>
       </div>
 
       <div class="renderer">
@@ -377,12 +378,10 @@ export default {
       "setGraph",
       "addNodeFilter",
       "addEdgeFilter",
-      "addFilter",
     ]),
 
     // background click clears the selection (called from the renderer)
     clearGraphSelection() {
-      console.log("Renderer background clicked, clearing selection");
       this.selectedNodes = [];
       this.selectedEdges = [];
       this.highlightedDrawerLabels = [];
@@ -404,7 +403,9 @@ export default {
      * @returns {Function} The force, ready for .iterations().
      */
     makeCollideForce() {
-      return forceRectCollide((simNode) => this.nodeBoxSize(this.nodes[simNode.id]));
+      return forceRectCollide((simNode) =>
+        this.nodeBoxSize(this.nodes[simNode.id])
+      );
     },
 
     // initial d3-force config (kept identical to the old ForceLayout)
@@ -515,27 +516,6 @@ export default {
       this.renderer.updateVisuals(d.nodeDescs, d.edgeDescs);
     },
 
-    makeTransform(center, edgePos, scale, hovered, selected) {
-      const radian = Math.atan2(
-        edgePos.target.y - edgePos.source.y,
-        edgePos.target.x - edgePos.source.x
-      );
-      const degree = (radian * 180.0) / Math.PI;
-
-      if (hovered || selected) {
-        return [
-          `translate(${center.x} ${center.y})`,
-          `scale(${scale * 3.5}, ${scale * 3.5})`,
-          `rotate(${degree})`,
-        ].join(" ");
-      }
-      return [
-        `translate(${center.x} ${center.y})`,
-        `scale(${scale * 2.5}, ${scale * 2.5})`,
-        `rotate(${degree})`,
-      ].join(" ");
-    },
-
     handleMetricsDrawer() {
       this.drawer = !this.drawer;
     },
@@ -605,15 +585,6 @@ export default {
       const sortedObj = Object.fromEntries(filteredArr);
       return sortedObj;
     },
-    getNodeFilterNumbers(i) {
-      var j = 0;
-      for (let k = 0; k < this.getNodes.length; k++) {
-        if (this.getNodes[k].meta.filterID === i) {
-          j++;
-        }
-      }
-      return "Quantity: " + j;
-    },
     initGraph() {
       let inputNodes = JSON.parse(JSON.stringify(this.getNodes));
       let inputEdges = JSON.parse(JSON.stringify(this.getEdges));
@@ -672,19 +643,6 @@ export default {
       }
       return true;
     },
-    changeObjectKey(o, old_key, new_key) {
-      if (old_key !== new_key) {
-        Object.defineProperty(
-          o,
-          new_key,
-          Object.getOwnPropertyDescriptor(o, old_key)
-        );
-        delete o[old_key];
-      }
-    },
-    back() {
-      this.$router.push("/extractor");
-    },
     doubleClick(hitNodeIndex) {
       //console.warn("double click");
 
@@ -700,9 +658,6 @@ export default {
     leftClick(nodeId) {
       let selectedNode = this.nodes[nodeId];
       selectedNode.meta.active = !selectedNode.meta.active;
-      console.log(
-        selectedNode.label + " is active: " + selectedNode.meta.active
-      );
 
       if (selectedNode.meta.active) {
         // Add to selectedNodes if not already present
@@ -811,12 +766,9 @@ export default {
       return node.meta.file === true;
     },
     openFile(nodeIndex) {
-      console.warn("open file function");
-
       const { spawn } = require("child_process");
       const fs = require("fs");
       const persStore = persistentStore();
-      console.log(persStore.getIsVsCode);
 
       if (persStore.getEditorPath === "") {
         return;
@@ -826,8 +778,8 @@ export default {
 
       const exists = fs.existsSync(path);
       if (!exists) {
-        console.log("editor" + persStore.getEditorPath + " not found");
-        console.error("editor not found");
+        console.error("file not found: " + path);
+        return;
       }
 
       const opts = {
@@ -840,30 +792,24 @@ export default {
           path += ":" + (this.nodes[nodeIndex].meta.line ?? 0) + ":0";
           spawn(persStore.getEditorPath, ["--goto", path], opts);
         } else if (persStore.getIsVsCode && platform === "darwin") {
-          console.log("VS Code erkannt:");
           let ep = persStore.getEditorPath + "/Contents/MacOS/Electron";
           path += ":" + (this.nodes[nodeIndex].meta.line ?? 0) + ":0";
-          console.log("Spawn VS Code path: " + ep);
           spawn(ep, ["--goto", path], opts);
           // trying to guess the name of the code editors exe file on MacOS.
           // Won't work in most cases! Only VS Code has guaranteed support!
-        } else if (!this.getVsCode && platform === "darwin") {
+        } else if (platform === "darwin") {
           let macOSPath = function (applicationPath) {
             let regexp = /\/([aA-zZ +]*)\.app/g;
             const array = [...applicationPath.matchAll(regexp)];
             const appName = array[0][1];
             return applicationPath + "/Contents/MacOS/" + appName;
           };
-          console.log(macOSPath(persStore.getEditorPath));
-          //path += ":" + (this.nodes[nodeIndex].meta.line ?? 0);
-          console.log(path);
           spawn(macOSPath(persStore.getEditorPath) + " " + path, [], opts);
         } else {
           spawn(persStore.getEditorPath, [path], opts);
         }
       } catch (error) {
-        console.log("editor" + persStore.getEditorPath + " not found");
-        console.error("editor not found");
+        console.error("editor not found: " + persStore.getEditorPath);
         return;
       }
     },
@@ -929,7 +875,16 @@ export default {
         ?.distance(this.dist)
         .strength(this.strength);
       this.simulation.force("charge")?.strength(this.charge);
-      this.simulation.alpha(1).restart();
+      this.simulation.alpha(0.3).restart();
+    },
+
+    // Adjust a running layout in place: rebuilding it on every drag step spins
+    // the graph. A paused layout is rebuilt, which also resumes it.
+    applySliderChange() {
+      if (this.simulation) this.updatePhysicsForces();
+      else this.recreateSimulationPerformance();
+      this.physicsEnabled = true;
+      this.playPause = "Pause";
     },
     getLabelColor(label) {
       return this.labelColors[label] || "#2196f3";
@@ -959,6 +914,15 @@ export default {
   },
 
   computed: {
+    // The repulsion force on a 1–20 scale; 12 is the old default of -12000.
+    spacing: {
+      get() {
+        return -this.charge / 1000;
+      },
+      set(value) {
+        this.charge = -value * 1000;
+      },
+    },
     // store
     ...mapGetters([
       "getEditorPath",
@@ -971,32 +935,17 @@ export default {
       "getFilters",
       "getRepoPath",
     ]),
-    getOptions() {
-      return this.options;
-    },
-    getPhysicsEnabled() {
-      return this.physicsEnabled;
-    },
   },
   watch: {
     filtersSelected() {
       // filter selection changes visibility -> rebuild visuals
       this.refreshVisuals();
     },
-    dist() {
-      this.recreateSimulationPerformance();
-      this.physicsEnabled = true;
-      this.playPause = "Pause";
-    },
     strength() {
-      this.recreateSimulationPerformance();
-      this.physicsEnabled = true;
-      this.playPause = "Pause";
+      this.applySliderChange();
     },
     charge() {
-      this.recreateSimulationPerformance();
-      this.physicsEnabled = true;
-      this.playPause = "Pause";
+      this.applySliderChange();
     },
   },
 };
@@ -1046,8 +995,11 @@ export default {
   touch-action: none;
 }
 
+/* Grow into the free toolbar space so the track is long enough to set. */
 .slider {
-  min-width: 180px;
+  flex: 1 1 280px;
+  min-width: 280px;
+  max-width: 400px;
 }
 
 .highlighted-entry {

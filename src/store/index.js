@@ -124,11 +124,6 @@ export default createStore({
     addDeclaredLanguage({ commit }, payload) {
       commit("mutateAddDeclaredLanguage", payload);
     },
-    addFilter({ commit }, payload) {
-      console.log(commit);
-      console.log("TODO!!! check what filter type and commit");
-      console.log(payload.filter);
-    },
     resetFilters({ commit }) {
       commit("mutateResetFilters");
     },

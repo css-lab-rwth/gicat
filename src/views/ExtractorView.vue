@@ -89,7 +89,7 @@
           >
             <strong v-if="coverage.level !== 'ok'">Also:</strong>
             Your filters read <strong>{{ undescribedExtensions }}</strong
-            >, which GICAT has no description of. They will still match, but
+            >, which GICAT does not cover yet. They will still match, but
             comments are read as code and nothing is nested: a declaration
             written inside a comment is reported as real, and every declaration
             is left at the top level. <br /><br />
@@ -224,14 +224,9 @@ export default {
         return "The loaded filters do not apply to this project";
       }
       if (this.coverage.undescribed && this.coverage.undescribed.length) {
-        return "A file type here has no description";
+        return "A file type here is not covered yet";
       }
       return "Large Directory Warning";
-    },
-
-    /** The project's file types, as "142 .py files and 87 .java files". */
-    presentExtensions() {
-      return this.fileCounts(this.coverage.present);
     },
 
     /** The same for file types nothing covers. */

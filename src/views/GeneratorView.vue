@@ -410,7 +410,11 @@
           </v-col>
         </v-row>
         <v-row>
-          <v-col cols="12" md="8" class="d-flex justify-space-between">
+          <v-col
+            cols="12"
+            md="8"
+            class="d-flex justify-space-between flex-wrap ga-2"
+          >
             <v-btn
               class="filterAction"
               prepend-icon="$plus"
@@ -573,8 +577,8 @@
                 </v-expansion-panel-title>
                 <v-expansion-panel-text>
                   <p class="advancedHelp">
-                    For a file extension GICAT does not already know. Section
-                    6.9 in <b>Guide</b> works through it.
+                    For a file type GICAT does not cover yet. Section 6.9 in
+                    <b>Guide</b> works through it.
                   </p>
                   <br />
                   <v-row>
@@ -884,12 +888,13 @@
                     description did. Under each line is what survived.
                   </p>
                   <v-row align="center">
-                    <v-col cols="12" md="4">
+                    <v-col cols="12" sm>
                       <v-file-input
-                        label="Files to check..."
+                        label="Choose files to check..."
                         variant="underlined"
                         density="compact"
                         multiple
+                        hide-details
                         v-model="languageFiles"
                       ></v-file-input>
                     </v-col>
@@ -1007,7 +1012,7 @@
                         class="advancedWarn"
                       >
                         Filters in this package read <b>{{ e }}</b
-                        >, which nothing describes. They will still match, but
+                        >, which is not covered yet. They will still match, but
                         no comment will be masked and no block recovered, so
                         declarations written inside comments are reported and
                         real ones are left at top level.
@@ -1024,7 +1029,10 @@
                     </v-col>
                   </v-row>
                   <v-row>
-                    <v-col cols="12" class="d-flex justify-space-between">
+                    <v-col
+                      cols="12"
+                      class="d-flex justify-space-between flex-wrap ga-2"
+                    >
                       <v-btn
                         class="filterAction"
                         @click="saveLanguage"
@@ -1517,24 +1525,15 @@ export default {
               this.toSelection = this.main.getJson.nodeFilterList[k].name;
             }
           }
-          // These belong to the matched filter — they used to sit outside the
-          // name check, so the LAST edge filter's color/label always loaded.
+          // Inside the name check, so the matched filter's own style loads.
           this.edgeColorpicker =
             this.main.getJson.edgeFilterList[i].style.color;
           this.edgeLabel = this.main.getJson.edgeFilterList[i].label;
         }
       }
     },
-    nodeListDropdown() {
-      if (document.getElementById("filterElement").style.display == "none") {
-        document.getElementById("filterElement").style.display = "block";
-      } else {
-        document.getElementById("filterElement").style.display = "none";
-      }
-    },
     addNodeAttributes() {
       if (Object.keys(this.main.getAttributes).length === 0) {
-        console.log("Attributes leer");
         this.main.setAttributes({
           [this.main.getNodeAttributes]: this.main.getNodeCaptureGroups
             .split(",")
@@ -1632,7 +1631,6 @@ export default {
             this.main.getEditModeScope
           ) {
             let tempFilter = this.main.getJson.nodeFilterList;
-            console.log(tempFilter[i]);
             tempFilter[i].name = this.regexName;
             tempFilter[i].regex = "/" + this.generatedRegex + "/gm";
             //tempFilter[i].exclude = ["/" + this.excludes + "/gm"];
@@ -2040,6 +2038,15 @@ li {
 // Same for the buttons inside the panel.
 :deep(.v-expansion-panel-text .v-btn) {
   top: 0;
+  // Long labels wrap inside the button on narrow windows instead of spilling out.
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding-block: 6px;
+}
+
+:deep(.v-expansion-panel-text .v-btn__content) {
+  white-space: normal;
 }
 
 // The panel title has its own padding, so drop the h1 margin.
