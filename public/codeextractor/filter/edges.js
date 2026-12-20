@@ -1,6 +1,36 @@
 /* eslint-disable prettier/prettier */
 /* eslint-disable no-undef */
 
+// "file" in place of a node filter id means the project's own files, compared by
+// file name. It lets an include point at the header it names.
+const FILES = "file";
+
+/**
+ * The nodes one end of an edge filter can start or end at.
+ * @param {Object} graph The generated graph.
+ * @param {Object} end The filter's "from" or "to": { nodeFilterID, attribute }.
+ * @returns {Array<Object>} The nodes of that filter that have the attribute, or
+ *   every file node when the end is "file".
+ */
+const eligible = function (graph, end) {
+  if (end.nodeFilterID === FILES) return graph.nodes.filter((el) => el.meta.file);
+  return graph.nodes.filter(
+    (el) => el.meta.filterID === end.nodeFilterID && el.meta.matches[end.attribute]
+  );
+};
+
+/**
+ * The value an edge filter compares on a node.
+ * @param {Object} node A graph node.
+ * @param {Object} end The filter's "from" or "to".
+ * @param {boolean} qualified Compare dotted paths such as KMeans.fit.
+ * @returns {string} The file name for a file node, else the attribute value.
+ */
+const valueOf = function (node, end, qualified) {
+  if (end.nodeFilterID === FILES) return node.label;
+  return qualified ? node.meta.qualifiedName : node.meta.matches[end.attribute];
+};
+
 /**
  * This function creates edges between nodes based on the given edge filter.
  * It first determines all eligible source and target nodes based on the filter criteria.
@@ -15,16 +45,8 @@ exports.filterEdge = async function (graph, filter) {
     1. they need to have the specific filter tag
     2. they need to have the attribute the edge filter is looking for (depending on from/to)
   */
-  let eligibleNodesFrom = graph.nodes.filter(
-    (el) =>
-      el.meta.filterID === filter.from.nodeFilterID &&
-      el.meta.matches[filter.from.attribute]
-  );
-  let eligibleNodesTo = graph.nodes.filter(
-    (el) =>
-      el.meta.filterID === filter.to.nodeFilterID &&
-      el.meta.matches[filter.to.attribute]
-  );
+  let eligibleNodesFrom = eligible(graph, filter.from);
+  let eligibleNodesTo = eligible(graph, filter.to);
   try {
     await createEdges(graph, eligibleNodesFrom, eligibleNodesTo, filter);
   } catch (e) {
@@ -101,12 +123,8 @@ const createEdges = async function (
       if (sameFileOnly && nodeFrom.group !== nodeTo.group) continue;
       if (
         matchesAttribute(
-          qualified
-            ? nodeFrom.meta.qualifiedName
-            : nodeFrom.meta.matches[filter.from.attribute],
-          qualified
-            ? nodeTo.meta.qualifiedName
-            : nodeTo.meta.matches[filter.to.attribute],
+          valueOf(nodeFrom, filter.from, qualified),
+          valueOf(nodeTo, filter.to, qualified),
           mode,
           caseInsensitive
         )

@@ -1509,6 +1509,10 @@ export default {
             this.main.getJson.edgeFilterList[i].from.attribute;
           this.toAttributeSelection =
             this.main.getJson.edgeFilterList[i].to.attribute;
+          // An end set to "file" is not a node filter, so the lists below don't
+          // contain it. Clearing keeps an earlier edit's value from replacing it.
+          this.fromSelection = "";
+          this.toSelection = "";
           for (let j = 0; j < this.main.getJson.nodeFilterList.length; j++) {
             if (
               this.main.getJson.nodeFilterList[j].id ===

@@ -953,7 +953,12 @@
                 <td><code>from</code> / <code>to</code></td>
                 <td>
                   <code>nodeFilterID</code> plus the <code>attribute</code> to
-                  match on
+                  match on. Set <code>nodeFilterID</code> to
+                  <code>"file"</code> to link to the project's own files,
+                  matched by file name: an include node then points at the
+                  header it names, and double-clicking that file opens it. The
+                  Generator form cannot create such an edge, so write it in the
+                  JSON
                 </td>
               </tr>
               <tr>
